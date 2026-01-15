@@ -1,0 +1,218 @@
+services:
+  frontend-angular:
+    image: buiquoctrieu/frontend-angular
+    container_name: angular-docker
+    ports:
+      - 4200:4200
+    networks:
+      - my-network
+    depends_on:
+      - discovery-server
+      - api-gateway
+      - auth-service
+      - user-service
+      - newspaper-service
+      - file-service
+      - notification-service
+      - favourite-service
+
+  discovery-server:
+    image: buiquoctrieu/discovery-server
+    container_name: discovery-docker
+    ports:
+      - 8761:8761
+    environment:
+      SERVICE_NAME: discovery-server
+      SERVER_PORT: 8761
+      EUREKA_CLIENT_REGISTER_WITH_EUREKA: false
+      EUREKA_CLIENT_FETCH_REGISTRY: false
+    networks:
+      - my-network
+  
+  api-gateway:
+    image: buiquoctrieu/api-gateway
+    container_name: api-gateway-docker
+    ports:
+      - 9191:9191
+    depends_on:
+      - discovery-server
+    environment:
+      SERVICE_NAME: api-gateway
+      SERVER_PORT: 9191
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+    networks:
+      - my-network
+
+  auth-service:
+    image: buiquoctrieu/auth-service
+    container_name: auth-service-docker
+    ports:
+      - 8080:8080
+    depends_on:
+      - discovery-server
+      - api-gateway
+    environment:
+      SERVICE_NAME: auth-service
+      SERVER_PORT: 8080
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      USER_SERVICE_URL: http://api-gateway:9191/api/v1/user/
+    networks:
+      - my-network
+  
+  user-service:
+    image: buiquoctrieu/user-service
+    container_name: user-service-docker
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql
+      - discovery-server
+      - api-gateway
+    environment:
+      SERVICE_NAME: user-service
+      SERVER_PORT: 8081
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/user_service?useSSLfalse&allowPublicKeyRetrievaltrue
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: bqt020402
+      FILE_SERVICE_URL: http://api-gateway:9191/api/v1/file/
+    networks:
+      - my-network
+
+  newspaper-service:
+    image: buiquoctrieu/newspaper-service
+    container_name: newspaper-service-docker
+    ports:
+      - "8082:8082"
+    depends_on:
+      - mongodb
+      - rabbitmq
+      - discovery-server
+      - api-gateway
+    environment:
+      SERVICE_NAME: newspaper-service
+      SERVER_PORT: 8082
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_DATA_MONGODB_HOST:  mongodb
+      SPRING_DATA_MONGODB_PORT: 27017
+      SPRING_DATA_MONGODB_DATABASE: newspaper-service
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      FILE_SERVICE_URL: http://api-gateway:9191/api/v1/file/
+    networks:
+      - my-network
+  
+  notification-service:
+    image: buiquoctrieu/notification-service
+    container_name: notification-service-docker
+    ports:
+      - "8084:8084"
+    depends_on:
+      - mongodb
+      - rabbitmq
+      - discovery-server
+      - api-gateway
+      - newspaper-service
+    environment:
+      SERVICE_NAME: notification-service
+      SERVER_PORT: 8084
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_DATA_MONGODB_HOST:  mongodb
+      SPRING_DATA_MONGODB_PORT: 27017
+      SPRING_DATA_MONGODB_DATABASE: notification-service
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+    networks:
+      - my-network
+
+  favourite-service:
+    image: buiquoctrieu/favourite-service
+    container_name: favourite-service-docker
+    ports:
+      - "8085:8085"
+    depends_on:
+      - mongodb
+      - discovery-server
+      - api-gateway
+    environment:
+      SERVICE_NAME: favourite-service
+      SERVER_PORT: 8085
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_DATA_MONGODB_HOST:  mongodb
+      SPRING_DATA_MONGODB_PORT: 27017
+      SPRING_DATA_MONGODB_DATABASE: favourite-service
+      NEWSPAPER_SERVICE_URL: http://api-gateway:9191/api/v1/newspaper/
+    networks:
+      - my-network
+  
+  file-service:
+    image: buiquoctrieu/file-service
+    container_name: file-service-docker
+    ports:
+      - "8083:8083"
+    depends_on:
+      - rabbitmq
+      - discovery-server
+      - api-gateway
+      - newspaper-service
+    environment:
+      SERVICE_NAME: file-service
+      SERVER_PORT: 8083
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
+      MAX_FILE_SIZE: 5MB
+      FILE_SAVE_ADDRESS: application/images
+    networks:
+      - my-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: always
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - my-network
+      
+  mongodb:
+    image: mongo:7.0.9
+    ports:
+      - 27017:27017
+    restart: always
+    volumes:
+      - mongodb:/data/db
+    networks:
+      - my-network
+  
+  mysql: 
+    image: mysql:8.0.30
+    ports:
+      - 3307:3306
+    restart: always
+    environment:
+        MYSQL_DATABASE: user_service
+        MYSQL_USER: user
+        MYSQL_ROOT_PASSWORD: bqt020402
+        MYSQL_PASSWORD: bqt020402
+    volumes:
+      - mysql:/var/lib/mysql
+    networks:
+      - my-network
+    
+networks:
+  my-network:
+    driver: bridge 
+
+volumes:
+  mysql:
+  mongodb:
+  rabbitmq_data:

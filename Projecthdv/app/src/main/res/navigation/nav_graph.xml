@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--suppress NavigationFile -->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/navigation_newspaper">
+
+    <fragment
+        android:id="@+id/navigation_newspaper"
+        android:name="com.example.projecthdv.UI.newspaper.NewspaperFragment"
+        android:label="@string/title_NewNewspaper"
+        tools:layout="@layout/fragment_newspaper" />
+    <fragment
+        android:id="@+id/navigation_favourite"
+        android:name="com.example.projecthdv.UI.Favourite.FavouriteFragment"
+        android:label="@string/title_NewNewspaper"
+        tools:layout="@layout/fragment_favourite" />
+    <!--suppress NavigationFile -->
+    <!--suppress NavigationFile -->
+    <fragment
+        android:id="@+id/navigation_profile"
+        android:name="com.example.projecthdv.UI.profile.ProfileFragment"
+        android:label="@string/title_NewNewspaper"
+        tools:layout="@layout/fragment_profile" />
+
+
+</navigation>
